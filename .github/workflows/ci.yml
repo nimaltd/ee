@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Host unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The same command a developer runs locally. One definition of "run the
+      # tests", so CI and a workstation cannot drift apart.
+      - name: Build and test
+        run: python3 test/run_tests.py
+
+  arm-build:
+    name: Cross compile, STM32${{ matrix.family }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every family ee knows, built against ST's own HAL and CMSIS headers
+        # for it, so a field, macro or type that family spells its own way is
+        # found here rather than in a user's project. Devices are chosen to
+        # cover each way a family differs inside itself: one bank or two,
+        # sector sizes, flash word sizes.
+        include:
+          - { family: c0,   cpu: cortex-m0plus, devices: "STM32C031xx" }
+          - { family: f0,   cpu: cortex-m0,     devices: "STM32F072xB" }
+          - { family: f1,   cpu: cortex-m3,     devices: "STM32F103xB STM32F103xE" }
+          - { family: f2,   cpu: cortex-m3,     devices: "STM32F207xx" }
+          - { family: f3,   cpu: cortex-m4,     devices: "STM32F303xC" }
+          - { family: f4,   cpu: cortex-m4,     devices: "STM32F407xx STM32F429xx STM32F413xx" }
+          - { family: f7,   cpu: cortex-m7,     devices: "STM32F746xx STM32F767xx STM32F722xx" }
+          - { family: g0,   cpu: cortex-m0plus, devices: "STM32G071xx STM32G0B1xx" }
+          - { family: g4,   cpu: cortex-m4,     devices: "STM32G431xx STM32G474xx" }
+          - { family: h5,   cpu: cortex-m33,    devices: "STM32H503xx STM32H563xx" }
+          - { family: h7,   cpu: cortex-m7,     devices: "STM32H743xx STM32H723xx STM32H7A3xx" }
+          - { family: h7rs, cpu: cortex-m7,     devices: "STM32H7S3xx" }
+          - { family: l0,   cpu: cortex-m0plus, devices: "STM32L053xx" }
+          - { family: l1,   cpu: cortex-m3,     devices: "STM32L152xE" }
+          - { family: l4,   cpu: cortex-m4,     devices: "STM32L476xx STM32L4R5xx" }
+          - { family: l5,   cpu: cortex-m33,    devices: "STM32L552xx" }
+          - { family: u0,   cpu: cortex-m0plus, devices: "STM32U083xx" }
+          - { family: u3,   cpu: cortex-m33,    devices: "STM32U385xx" }
+          - { family: u5,   cpu: cortex-m33,    devices: "STM32U575xx" }
+          - { family: wb,   cpu: cortex-m4,     devices: "STM32WB55xx" }
+          - { family: wba,  cpu: cortex-m33,    devices: "STM32WBA55xx STM32WBA65xx STM32WBA25xx" }
+          - { family: wl,   cpu: cortex-m4,     devices: "STM32WL55xx", flags: "-DCORE_CM4" }
+          # ST names these two with one x where the others have two.
+          - { family: wb0,  cpu: cortex-m0plus, devices: "STM32WB05 STM32WB09", x: "x" }
+          - { family: wl3,  cpu: cortex-m0plus, devices: "STM32WL3XX STM32WL3RX", x: "x" }
+    steps:
+      - uses: actions/checkout@v7
+
+      # ee locks through osal, so it is built here against the real one, from
+      # its default branch, which is also what the installer fetches.
+      - name: Fetch osal
+        uses: actions/checkout@v7
+        with:
+          repository: nimaltd/osal
+          path: osal
+
+      # ST's HAL and CMSIS headers for this family, only the folders needed.
+      - name: Fetch the HAL
+        uses: actions/checkout@v7
+        with:
+          repository: STMicroelectronics/stm32${{ matrix.family }}${{ matrix.x || 'xx' }}-hal-driver
+          path: st/hal
+          sparse-checkout: Inc
+
+      - name: Fetch the CMSIS device headers
+        uses: actions/checkout@v7
+        with:
+          repository: STMicroelectronics/cmsis-device-${{ matrix.family }}
+          path: st/device
+          sparse-checkout: Include
+
+      - name: Fetch the CMSIS core headers
+        uses: actions/checkout@v7
+        with:
+          repository: STMicroelectronics/cmsis-core
+          path: st/core
+          sparse-checkout: CMSIS/Core/Include
+
+      # Third party action, pinned to the v1.13.0 commit rather than the tag, so
+      # the code that runs here cannot change without this line changing.
+      - name: Install arm-none-eabi-gcc
+        uses: carlosperate/arm-none-eabi-gcc-action@98c40e51546516419841748d3210c290df0d2c6c
+
+      # Where ee puts its two pages on each kind of flash this family has, from
+      # its own code built with ST's headers, against the real maps.
+      - name: Check the flash maps
+        run: >
+          python3 test/maps/maps.py ${{ matrix.family }}
+          st/hal/Inc st/device/Include st/core/CMSIS/Core/Include
+
+      # A main.h that includes the family's HAL, as CubeMX writes it, and the
+      # HAL's template configuration, less the modules ee has no use for, which
+      # not every device has. ST's headers come in as system headers, so only
+      # ee's own warnings count. Each device once with the shipped
+      # osal_config.h, then the first once per RTOS, with osal's own stubs for
+      # the RTOS headers.
+      - name: Compile
+        run: |
+          hal=stm32${{ matrix.family }}${{ matrix.x || 'xx' }}_hal
+          flags="-mcpu=${{ matrix.cpu }} -mthumb -std=c11 -Wall -Wextra -Wpedantic -Werror -Os ${{ matrix.flags }}"
+          mkdir -p cfg
+          echo "#include \"$hal.h\"" > cfg/main.h
+          keep='HAL_(MODULE|(FLASH|RCC|GPIO|DMA|CORTEX|PWR|ICACHE|EXTI)_MODULE)_ENABLED'
+          sed -E "/^#define +HAL_[A-Z0-9_]*MODULE_ENABLED/{/$keep/!d}" st/hal/Inc/${hal}_conf_template.h > cfg/${hal}_conf.h
+          include="-Icfg -Isrc -Iosal/src -isystem st/hal/Inc -isystem st/device/Include"
+          include="$include -isystem st/core/CMSIS/Core/Include"
+          first=""
+          for device in ${{ matrix.devices }}; do
+            echo "::group::$device"
+            arm-none-eabi-gcc -c src/ee.c -o /tmp/ee_$device.o $include -D$device -DUSE_HAL_DRIVER $flags
+            arm-none-eabi-size /tmp/ee_$device.o
+            echo "::endgroup::"
+            first=${first:-$device}
+          done
+          for rtos in CMSIS_V1 CMSIS_V2 THREADX; do
+            arm-none-eabi-gcc -c src/ee.c -o /tmp/ee_$rtos.o $include -Iosal/test/stub -D$first -DUSE_HAL_DRIVER \
+              $flags -DOSAL_CONFIG_H -DOSAL_RTOS=OSAL_RTOS_$rtos
+          done
