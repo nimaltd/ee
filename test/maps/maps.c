@@ -1,7 +1,6 @@
 /**
  * @file        maps.c
  * @brief       Runs ee's own search for its two pages on a PC, built with ST's real headers.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

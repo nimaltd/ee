@@ -1,7 +1,6 @@
 /**
  * @file        ee.c
  * @brief       EEPROM emulation in the internal flash of an STM32, safe across a power cut.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

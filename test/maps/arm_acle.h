@@ -1,7 +1,6 @@
 /**
  * @file        arm_acle.h
  * @brief       Empty stand in for GCC's header of this name, for the flash map test.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

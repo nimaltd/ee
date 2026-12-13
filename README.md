@@ -61,13 +61,16 @@ A family ee does not know stops the build with an `#error` that says so.
 ## 📁 Layout
 
 ```
-src/    ee.h, ee.c, ee_config.h
+src/    ee.h, ee.c, ee_config.h, ee_version.h
 test/   host unit tests, run on a PC
 ```
 
 Installed into a project, the code keeps its `src/` folder, with the README,
 changelog and licence files around it. There is no `test/`: the section below
 about the tests refers to this repository, not to an installed copy.
+
+`ee_version.h` is for code that needs to know the version:
+`#if EE_VERSION >= EE_VERSION_OF(5, 0, 0)`, or `EE_VERSION_STRING` to print it.
 
 ---
 
@@ -107,7 +110,7 @@ libnima nimaltd/ee --ref 4ea4293
 
 ### Or copy the files in by hand
 
-1. Copy `src/ee.h` and `src/ee_config.h` into your project's `Core/Inc`
+1. Copy `src/ee.h`, `src/ee_version.h` and `src/ee_config.h` into your project's `Core/Inc`
 2. Copy `src/ee.c` into your project's `Core/Src`
 3. Copy every header in the `src` folder of [osal](https://github.com/nimaltd/osal) into `Core/Inc`
 

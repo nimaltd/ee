@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
+# The version is written once, in libnima.yml, so there is none here.
 project(ee
-    VERSION     5.0.0
     LANGUAGES   C
     DESCRIPTION "EEPROM emulation in the internal flash of an STM32, safe across a power cut"
     HOMEPAGE_URL "https://github.com/nimaltd/ee")

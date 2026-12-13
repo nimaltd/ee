@@ -1,7 +1,6 @@
 /**
  * @file        stubs.c
  * @brief       What ee.c calls besides its search for the two pages, for the flash map test.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

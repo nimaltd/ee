@@ -1,9 +1,12 @@
 # Read by libNIMA. See https://github.com/nimaltd/libNIMA
 #
-# There is no version here. libNIMA reads it from the @version tag in
-# ee.h, so the source files are the only place it is written.
+# The version is written here only. libNIMA makes src/ee_version.h from it on
+# every install. The copy in the repository is for those who use the code without
+# libNIMA, and --lint says when the two differ.
 
 name: ee
+version: 5.0.0
+version_header: src/ee_version.h
 description: EEPROM emulation in the internal flash of an STM32, safe across a power cut
 repository: https://github.com/nimaltd/ee
 license: Apache-2.0
@@ -23,7 +26,7 @@ provides: []
 
 # What the project has to offer before this library works.
 requires:
-  libnima: 1.0.0       # the oldest libNIMA that reads this file
+  libnima: 1.5.0       # the oldest libNIMA that reads this file
   libraries:
     - nimaltd/osal >= 1.0.0   # the mutex, bare metal or RTOS
   peripherals: []      # the internal flash, which needs nothing in CubeMX
@@ -39,8 +42,8 @@ stm32:
 # Every file keeps the path it has here, so src/ lands in the user's project
 # just as it sits.
 
-# The configuration header comes after the main one, which the version is
-# read from. Its settings, between its USER CODE lines, survive every update.
+# The configuration header's settings, between its USER CODE lines, survive every
+# update.
 headers:
   - src/ee.h
   - src/ee_config.h

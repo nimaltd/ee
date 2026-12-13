@@ -1,7 +1,6 @@
 /**
  * @file        ee.h
  * @brief       EEPROM emulation in the internal flash of an STM32, safe across a power cut.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com
@@ -34,6 +33,7 @@
 
 #include "main.h"
 #include "osal.h"
+#include "ee_version.h"
 #include "ee_config.h"
 
 /*

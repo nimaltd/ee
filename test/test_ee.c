@@ -1,7 +1,6 @@
 /**
  * @file        test_ee.c
  * @brief       Host unit tests for the ee library, built on Unity.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

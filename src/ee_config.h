@@ -1,7 +1,6 @@
 /**
  * @file        ee_config.h
  * @brief       Build time configuration for the ee library.
- * @version     5.0.0
  *
  * @author      Nima Askari (NimaLTD)
  * @website     https://nimaltd.com

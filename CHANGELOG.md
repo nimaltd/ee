@@ -93,6 +93,9 @@ written by version 4 reads as empty the first time: see below.
   it picks against 125 real flash layouts.
 - CMake build, and a `libnima.yml` for installing with libNIMA, from GitHub or
   from a downloaded zip.
+- `ee_version.h`, with `EE_VERSION` for `#if` and `EE_VERSION_STRING` to print.
+  The version is written once, in `libnima.yml`, and the files carry no
+  `@version` line.
 
 ### Fixed
 
