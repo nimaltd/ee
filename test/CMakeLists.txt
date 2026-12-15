@@ -1,3 +1,20 @@
+# The host tests, a CMake project of their own: python test/run_tests.py builds
+# and runs them. The CMakeLists.txt at the top of the repository is the one for
+# your application, and has nothing of the tests.
+cmake_minimum_required(VERSION 3.16)
+project(ee_tests LANGUAGES C)
+enable_testing()
+
+# ee as the tests build it. The stub main.h stands in for your project's, and the
+# osal in fake/ for the real one. Built as a G4, with ee_config.h as it ships.
+add_library(ee STATIC ../src/ee.c)
+target_include_directories(ee PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
+    ${CMAKE_CURRENT_SOURCE_DIR}/stub
+    ${CMAKE_CURRENT_SOURCE_DIR}/fake)
+target_compile_definitions(ee PUBLIC TEST_FAMILY_G4)
+target_compile_features(ee PUBLIC c_std_11)
+
 # Unity is vendored in test/unity. It is third party code, so it is built as its
 # own target and is deliberately left out of this project's -Werror.
 add_library(unity STATIC unity/unity.c)
@@ -21,9 +38,9 @@ target_include_directories(test_ee PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stub)
 set(EE_TARGETS ee test_ee)
 
 function(ee_suite name family)
-    add_library(ee_${name} STATIC ${PROJECT_SOURCE_DIR}/src/ee.c)
+    add_library(ee_${name} STATIC ${CMAKE_CURRENT_SOURCE_DIR}/../src/ee.c)
     target_include_directories(ee_${name} PUBLIC
-        ${PROJECT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/../src
         ${CMAKE_CURRENT_SOURCE_DIR}/stub
         ${CMAKE_CURRENT_SOURCE_DIR}/fake)
     target_compile_definitions(ee_${name} PUBLIC

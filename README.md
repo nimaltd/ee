@@ -122,16 +122,11 @@ If you keep this repository as a submodule rather than installing it:
 add_subdirectory(osal)     # ee needs it, and links it for you
 add_subdirectory(ee)
 target_link_libraries(${CMAKE_PROJECT_NAME} nimaltd::ee)
-
-# ee is a static library, so it does not inherit your application's include
-# paths and defines, and ee.h needs main.h and the HAL. A CubeMX project
-# keeps them on the stm32cubemx target.
-target_link_libraries(ee PRIVATE stm32cubemx)
 ```
 
-The first `target_link_libraries` has no `PRIVATE` on purpose. CubeMX links your application without one, and CMake refuses to mix the two forms on one target. The settings come from `ee/src/ee_config.h` and `osal/src/osal_config.h`.
+`target_link_libraries` has no `PRIVATE` on purpose. CubeMX links your application without one, and CMake refuses to mix the two forms on one target. The settings come from `ee/src/ee_config.h` and `osal/src/osal_config.h`.
 
-`libnima` avoids all of this: it writes an INTERFACE target instead, whose sources compile as part of your own target and inherit everything it has.
+The target is INTERFACE, the same kind `libnima` writes: the sources compile as part of your own target, so they find `main.h` and the HAL with your include paths and defines.
 
 ---
 
@@ -403,9 +398,9 @@ python test/run_tests.py
 Add `--clean` to start from an empty build folder. If you prefer doing it by hand:
 
 ```bash
-cmake -S . -B build -DEE_BUILD_TESTS=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
+cmake -S test -B test/build
+cmake --build test/build
+ctest --test-dir test/build --output-on-failure
 ```
 
 On hardware, a NUCLEO-H503RB was reset through its NRST pin 300 times, at random moments, while it saved as fast as it could: about 930,000 saves in all. After every reset the data was whole and no older than the last save the board had reported. In 22 of those starts the reset had left flash half written, and the chip raised 291 ECC NMIs between them, every one taken by `ee_nmi()`.
