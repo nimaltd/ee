@@ -331,7 +331,7 @@ void StartDefaultTask(void *argument)
 
 ### What is safe to call from an interrupt
 
-Only `ee_nmi()`, from `NMI_Handler`. Everything else erases or writes the flash, which can take seconds on an F4, and with an RTOS takes a mutex. Hand the save to a task or to the main loop instead, for example with [seq](https://github.com/nimaltd/seq).
+Only `ee_nmi()`, from `NMI_Handler`. Everything else erases or writes the flash, which can take seconds on an F4, and with an RTOS takes a mutex. Hand the save to a task or to the main loop instead, for example with [seq](https://github.com/nimaltd/sequencer).
 
 ---
 
